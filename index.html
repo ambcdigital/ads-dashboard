@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Ads — Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #161b27;
+    --bg3: #1e2535;
+    --bg4: #242c3d;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b91a6;
+    --text3: #545c75;
+    --blue: #4a9eff;
+    --blue-bg: rgba(74,158,255,0.1);
+    --blue-border: rgba(74,158,255,0.25);
+    --green: #3ecf8e;
+    --green-bg: rgba(62,207,142,0.1);
+    --green-border: rgba(62,207,142,0.25);
+    --amber: #f5a623;
+    --amber-bg: rgba(245,166,35,0.1);
+    --amber-border: rgba(245,166,35,0.25);
+    --red: #f06b6b;
+    --red-bg: rgba(240,107,107,0.1);
+    --red-border: rgba(240,107,107,0.25);
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; flex-shrink: 0; background: var(--bg2); border-right: 1px solid var(--border); padding: 24px 0; display: flex; flex-direction: column; }
+  .main { flex: 1; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar-logo { padding: 0 20px 24px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .logo-text { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0.02em; }
+  .logo-sub { font-size: 10px; color: var(--text3); margin-top: 2px; font-family: var(--mono); }
+  .nav-section { padding: 12px 20px 6px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 20px; font-size: 13px; color: var(--text2); cursor: pointer; transition: all .15s; border-left: 2px solid transparent; }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active { color: var(--blue); border-left-color: var(--blue); background: var(--blue-bg); }
+  .nav-icon { width: 16px; text-align: center; font-size: 13px; }
+  .nav-badge { margin-left: auto; font-size: 10px; background: var(--blue-bg); color: var(--blue); padding: 2px 7px; border-radius: 10px; font-family: var(--mono); }
+  .sidebar-bottom { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border); }
+  .sync-info { font-size: 11px; color: var(--text3); }
+  .sync-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* Header */
+  .header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .header-left h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+  .header-left p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .btn { font-family: var(--font); font-size: 12px; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text2); cursor: pointer; transition: all .15s; }
+  .btn:hover { color: var(--text); border-color: var(--border2); background: var(--bg4); }
+  .btn-primary { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); }
+  .btn-primary:hover { background: rgba(74,158,255,0.18); }
+
+  /* Filters bar */
+  .filters-bar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 10px 28px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .filter-label { font-size: 11px; color: var(--text3); margin-right: 4px; }
+  .chip { font-size: 11px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; transition: all .15s; font-family: var(--font); }
+  .chip:hover { color: var(--text); border-color: var(--border2); }
+  .chip.active { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); }
+  .chip-green.active { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+
+  /* Content */
+  .content { padding: 24px 28px; overflow-y: auto; height: calc(100vh - 112px); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; margin-bottom: 24px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; width: fit-content; }
+  .tab { font-size: 12px; font-weight: 500; padding: 6px 16px; border-radius: 7px; cursor: pointer; color: var(--text2); transition: all .15s; border: none; background: none; font-family: var(--font); }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--bg4); color: var(--text); }
+
+  /* Section headers */
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; margin-top: 8px; }
+  .section-badge { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .badge-lead { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .badge-eco { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .section-title { font-size: 13px; color: var(--text2); }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; gap: 12px; margin-bottom: 20px; }
+  .kpi-4 { grid-template-columns: repeat(4, 1fr); }
+  .kpi-3 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; position: relative; overflow: hidden; transition: border-color .2s; }
+  .kpi-card:hover { border-color: var(--border2); }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 2px 2px 0 0; }
+  .kpi-card.lead::before { background: linear-gradient(90deg, var(--blue), transparent); }
+  .kpi-card.eco::before { background: linear-gradient(90deg, var(--green), transparent); }
+  .kpi-card.roas::before { background: linear-gradient(90deg, var(--amber), transparent); }
+  .kpi-label { font-size: 11px; color: var(--text3); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; }
+  .kpi-value { font-size: 26px; font-weight: 600; color: var(--text); font-family: var(--mono); line-height: 1; }
+  .kpi-delta { font-size: 11px; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+  .delta-flat { color: var(--text3); }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .chart-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+  .chart-title { font-size: 12px; color: var(--text2); margin-bottom: 16px; font-weight: 500; }
+
+  /* Bar chart */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-size: 11px; color: var(--text2); width: 100px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .bar-fill-blue { background: linear-gradient(90deg, var(--blue), rgba(74,158,255,0.5)); }
+  .bar-fill-green { background: linear-gradient(90deg, var(--green), rgba(62,207,142,0.5)); }
+  .bar-val { font-size: 11px; color: var(--text2); width: 55px; text-align: right; font-family: var(--mono); flex-shrink: 0; }
+
+  /* ROAS list */
+  .roas-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .roas-row:last-child { border-bottom: none; }
+  .roas-name { font-size: 12px; color: var(--text2); }
+  .roas-badge { font-size: 11px; padding: 3px 9px; border-radius: 5px; font-family: var(--mono); font-weight: 500; }
+  .roas-good { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .roas-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .roas-bad { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  /* Tables */
+  .table-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 10px 16px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; text-align: left; background: var(--bg3); border-bottom: 1px solid var(--border); }
+  thead th.num { text-align: right; }
+  tbody td { padding: 11px 16px; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  .td-num { text-align: right; font-family: var(--mono); color: var(--text2); }
+  .td-main { font-family: var(--mono); font-weight: 500; color: var(--text); }
+  .type-pill { font-size: 10px; padding: 3px 8px; border-radius: 5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .type-lead { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .type-eco { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .trend { font-size: 11px; font-weight: 600; }
+  .t-up { color: var(--green); }
+  .t-flat { color: var(--amber); }
+  .t-down { color: var(--red); }
+
+  /* Tab panels */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Mini sparkline */
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 28px; }
+  .spark-b { width: 4px; border-radius: 2px; background: var(--blue); opacity: 0.6; }
+  .spark-g { background: var(--green); }
+
+  /* Loading overlay */
+  #loading { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 100; transition: opacity .4s; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  .loader-box { text-align: center; }
+  .loader-ring { width: 36px; height: 36px; border: 2px solid var(--border2); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text { font-size: 12px; color: var(--text3); }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .kpi-4 { grid-template-columns: repeat(2, 1fr); }
+    .kpi-3 { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .kpi-4, .kpi-3 { grid-template-columns: 1fr; }
+    .content { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loader-box">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Chargement des données…</div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">Ads Dashboard</div>
+      <div class="logo-sub">Google Ads · Looker Studio</div>
+    </div>
+    <div class="nav-section">Vues</div>
+    <div class="nav-item active" onclick="setNav(this, 'tab-vue')">
+      <span class="nav-icon">▦</span> Vue globale
+      <span class="nav-badge">Live</span>
+    </div>
+    <div class="nav-item" onclick="setNav(this, 'tab-lead')">
+      <span class="nav-icon">◎</span> Lead Gen
+    </div>
+    <div class="nav-item" onclick="setNav(this, 'tab-eco')">
+      <span class="nav-icon">◈</span> E-commerce
+    </div>
+    <div class="nav-item" onclick="setNav(this, 'tab-comptes')">
+      <span class="nav-icon">≡</span> Par compte
+    </div>
+    <div class="nav-section" style="margin-top:12px">Outils</div>
+    <div class="nav-item" onclick="refreshData()">
+      <span class="nav-icon">↻</span> Actualiser
+    </div>
+    <div class="sidebar-bottom">
+      <div class="sync-info">
+        <span class="sync-dot"></span>Sync Google Ads
+      </div>
+      <div class="sync-info" style="margin-top:4px">Dernière MAJ : il y a 5 min</div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <h1>Performance Overview</h1>
+        <p id="period-label">30 derniers jours · Tous comptes</p>
+      </div>
+      <div class="header-right">
+        <button class="btn" onclick="exportCSV()">↓ Export CSV</button>
+        <button class="btn btn-primary" onclick="refreshData()">↻ Actualiser</button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <span class="filter-label">Période :</span>
+      <button class="chip active" onclick="setPeriod(this, '30j')">30 jours</button>
+      <button class="chip" onclick="setPeriod(this, '7j')">7 jours</button>
+      <button class="chip" onclick="setPeriod(this, 'mois')">Ce mois</button>
+      <button class="chip" onclick="setPeriod(this, 'trim')">Trimestre</button>
+      <div class="sep"></div>
+      <span class="filter-label">Type :</span>
+      <button class="chip active" onclick="setType(this, 'tous')">Tous</button>
+      <button class="chip chip-green" onclick="setType(this, 'lead')">Lead Gen</button>
+      <button class="chip chip-green" onclick="setType(this, 'eco')">E-commerce</button>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- Vue globale -->
+      <div id="tab-vue" class="tab-panel active">
+
+        <!-- Lead Gen KPIs -->
+        <div class="section-header">
+          <span class="section-badge badge-lead">Lead Gen</span>
+          <span class="section-title">Génération de leads</span>
+        </div>
+        <div class="kpi-grid kpi-3">
+          <div class="kpi-card lead">
+            <div class="kpi-label">Dépense publicitaire</div>
+            <div class="kpi-value" id="lg-spend">12 480 €</div>
+            <div class="kpi-delta delta-up">↑ 8% vs période préc.</div>
+          </div>
+          <div class="kpi-card lead">
+            <div class="kpi-label">Conversions</div>
+            <div class="kpi-value" id="lg-conv">347</div>
+            <div class="kpi-delta delta-up">↑ 14% vs période préc.</div>
+          </div>
+          <div class="kpi-card lead">
+            <div class="kpi-label">Coût par conversion</div>
+            <div class="kpi-value" id="lg-cpl">35,97 €</div>
+            <div class="kpi-delta delta-up">↓ 5% vs période préc.</div>
+          </div>
+        </div>
+
+        <!-- E-commerce KPIs -->
+        <div class="section-header">
+          <span class="section-badge badge-eco">E-commerce</span>
+          <span class="section-title">Ventes en ligne</span>
+        </div>
+        <div class="kpi-grid kpi-4">
+          <div class="kpi-card eco">
+            <div class="kpi-label">Dépense publicitaire</div>
+            <div class="kpi-value" id="ec-spend">28 750 €</div>
+            <div class="kpi-delta delta-up">↑ 12% vs période préc.</div>
+          </div>
+          <div class="kpi-card eco">
+            <div class="kpi-label">Achats</div>
+            <div class="kpi-value" id="ec-purchases">1 204</div>
+            <div class="kpi-delta delta-up">↑ 19% vs période préc.</div>
+          </div>
+          <div class="kpi-card eco">
+            <div class="kpi-label">Coût par achat</div>
+            <div class="kpi-value" id="ec-cpa">23,88 €</div>
+            <div class="kpi-delta delta-up">↓ 6% vs période préc.</div>
+          </div>
+          <div class="kpi-card roas">
+            <div class="kpi-label">ROAS</div>
+            <div class="kpi-value" id="ec-roas">4,82×</div>
+            <div class="kpi-delta delta-up">↑ 0,3× vs période préc.</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Dépenses par compte — Top 5</div>
+            <div id="bar-chart"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">ROAS par compte (e-commerce)</div>
+            <div id="roas-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lead Gen tab -->
+      <div id="tab-lead" class="tab-panel">
+        <div class="section-header">
+          <span class="section-badge badge-lead">Lead Gen</span>
+          <span class="section-title">Détail par compte</span>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Compte</th>
+                <th class="num">Dépense</th>
+                <th class="num">Conversions</th>
+                <th class="num">CPL</th>
+                <th class="num">Tendance</th>
+              </tr>
+            </thead>
+            <tbody id="lead-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- E-commerce tab -->
+      <div id="tab-eco" class="tab-panel">
+        <div class="section-header">
+          <span class="section-badge badge-eco">E-commerce</span>
+          <span class="section-title">Détail par compte</span>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Compte</th>
+                <th class="num">Dépense</th>
+                <th class="num">Achats</th>
+                <th class="num">CPA</th>
+                <th class="num">ROAS</th>
+                <th class="num">Tendance</th>
+              </tr>
+            </thead>
+            <tbody id="eco-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Par compte tab -->
+      <div id="tab-comptes" class="tab-panel">
+        <div class="section-header">
+          <span class="section-title" style="font-size:13px;color:var(--text)">Tous les comptes connectés</span>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Compte</th>
+                <th>Type</th>
+                <th class="num">Dépense</th>
+                <th class="num">KPI principal</th>
+                <th class="num">KPI 2</th>
+                <th class="num">Tendance</th>
+              </tr>
+            </thead>
+            <tbody id="all-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ────────────────────────────────────────────────────────────────────
+const DATA = {
+  lead: [
+    { name: 'Compte Alpha', spend: 4820, conv: 142, trend: 'up' },
+    { name: 'Compte Delta', spend: 4140, conv: 108, trend: 'flat' },
+    { name: 'Compte Theta', spend: 2180, conv: 64,  trend: 'up' },
+    { name: 'Compte Iota',  spend: 1340, conv: 33,  trend: 'down' },
+  ],
+  eco: [
+    { name: 'Compte Beta',    spend: 9840, purchases: 512, roas: 6.2,  trend: 'up' },
+    { name: 'Compte Gamma',   spend: 7920, purchases: 364, roas: 5.1,  trend: 'up' },
+    { name: 'Compte Epsilon', spend: 6520, purchases: 198, roas: 3.7,  trend: 'flat' },
+    { name: 'Compte Zeta',    spend: 3100, purchases: 88,  roas: 2.9,  trend: 'flat' },
+    { name: 'Compte Eta',     spend: 1370, purchases: 42,  roas: 1.4,  trend: 'down' },
+  ]
+};
+
+const fmt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const fmtEur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const trendHtml = t => t === 'up' ? '<span class="trend t-up">↑</span>' : t === 'down' ? '<span class="trend t-down">↓</span>' : '<span class="trend t-flat">→</span>';
+const roasBadge = r => r >= 4 ? 'roas-good' : r >= 2.5 ? 'roas-warn' : 'roas-bad';
+
+function renderAll() {
+  // Bar chart
+  const all = [
+    ...DATA.lead.map(d => ({...d, type:'lead'})),
+    ...DATA.eco.map(d => ({...d, type:'eco'}))
+  ].sort((a,b) => b.spend - a.spend).slice(0,5);
+  const maxSpend = all[0].spend;
+  document.getElementById('bar-chart').innerHTML = all.map(d => `
+    <div class="bar-row">
+      <span class="bar-label">${d.name}</span>
+      <div class="bar-track"><div class="bar-fill ${d.type==='lead'?'bar-fill-blue':'bar-fill-green'}" style="width:${Math.round(d.spend/maxSpend*100)}%"></div></div>
+      <span class="bar-val">${fmt(d.spend)} €</span>
+    </div>`).join('');
+
+  // ROAS list
+  document.getElementById('roas-list').innerHTML = DATA.eco.map(d => `
+    <div class="roas-row">
+      <span class="roas-name">${d.name}</span>
+      <span class="roas-badge ${roasBadge(d.roas)}">${d.roas.toFixed(1)}×</span>
+    </div>`).join('');
+
+  // Lead table
+  document.getElementById('lead-table-body').innerHTML = DATA.lead.map(d => {
+    const cpl = d.spend / d.conv;
+    return `<tr>
+      <td>${d.name}</td>
+      <td class="td-num td-main">${fmt(d.spend)} €</td>
+      <td class="td-num">${fmt(d.conv)}</td>
+      <td class="td-num">${fmtEur(cpl)}</td>
+      <td class="td-num">${trendHtml(d.trend)}</td>
+    </tr>`;
+  }).join('');
+
+  // Eco table
+  document.getElementById('eco-table-body').innerHTML = DATA.eco.map(d => {
+    const cpa = d.spend / d.purchases;
+    return `<tr>
+      <td>${d.name}</td>
+      <td class="td-num td-main">${fmt(d.spend)} €</td>
+      <td class="td-num">${fmt(d.purchases)}</td>
+      <td class="td-num">${fmtEur(cpa)}</td>
+      <td class="td-num"><span class="roas-badge ${roasBadge(d.roas)}">${d.roas.toFixed(1)}×</span></td>
+      <td class="td-num">${trendHtml(d.trend)}</td>
+    </tr>`;
+  }).join('');
+
+  // All accounts table
+  const allRows = [
+    ...DATA.lead.map(d => ({ name: d.name, type: 'lead', spend: d.spend, kpi1: `${fmt(d.conv)} conv.`, kpi2: fmtEur(d.spend/d.conv) + ' CPL', trend: d.trend })),
+    ...DATA.eco.map(d => ({ name: d.name, type: 'eco', spend: d.spend, kpi1: `${fmt(d.purchases)} achats`, kpi2: `ROAS ${d.roas.toFixed(1)}×`, trend: d.trend })),
+  ].sort((a,b) => b.spend - a.spend);
+  document.getElementById('all-table-body').innerHTML = allRows.map(d => `<tr>
+    <td>${d.name}</td>
+    <td><span class="type-pill ${d.type==='lead'?'type-lead':'type-eco'}">${d.type==='lead'?'Lead Gen':'E-com'}</span></td>
+    <td class="td-num td-main">${fmt(d.spend)} €</td>
+    <td class="td-num">${d.kpi1}</td>
+    <td class="td-num">${d.kpi2}</td>
+    <td class="td-num">${trendHtml(d.trend)}</td>
+  </tr>`).join('');
+}
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function setNav(el, tabId) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+}
+
+// ── Filters ──────────────────────────────────────────────────────────────────
+function setPeriod(el, p) {
+  document.querySelectorAll('.filters-bar .chip').forEach(c => {
+    if (['30j','7j','mois','trim'].some(x => c.onclick?.toString().includes(x))) c.classList.remove('active');
+  });
+  el.classList.add('active');
+  const labels = { '30j': '30 derniers jours', '7j': '7 derniers jours', 'mois': 'Ce mois', 'trim': 'Ce trimestre' };
+  document.getElementById('period-label').textContent = labels[p] + ' · Tous comptes';
+}
+function setType(el, t) {
+  document.querySelectorAll('.filters-bar .chip').forEach(c => {
+    if (['tous','lead','eco'].some(x => c.onclick?.toString().includes(x))) c.classList.remove('active');
+  });
+  el.classList.add('active');
+}
+
+// ── Refresh (simulated) ──────────────────────────────────────────────────────
+function refreshData() {
+  document.getElementById('loading').style.opacity = '1';
+  document.getElementById('loading').style.pointerEvents = 'auto';
+  document.getElementById('loading').classList.remove('done');
+  setTimeout(() => {
+    // Apply small random variation to simulate fresh data
+    DATA.lead.forEach(d => {
+      d.conv = Math.max(10, d.conv + Math.floor((Math.random()-.4)*8));
+      d.spend = Math.max(500, d.spend + Math.floor((Math.random()-.4)*300));
+    });
+    DATA.eco.forEach(d => {
+      d.purchases = Math.max(10, d.purchases + Math.floor((Math.random()-.4)*15));
+      d.spend = Math.max(500, d.spend + Math.floor((Math.random()-.4)*500));
+      d.roas = Math.max(0.5, +(d.roas + (Math.random()-.4)*0.3).toFixed(1));
+    });
+    // Recalc global KPIs
+    const totalLgSpend = DATA.lead.reduce((s,d) => s+d.spend, 0);
+    const totalLgConv = DATA.lead.reduce((s,d) => s+d.conv, 0);
+    const totalEcSpend = DATA.eco.reduce((s,d) => s+d.spend, 0);
+    const totalEcPurchases = DATA.eco.reduce((s,d) => s+d.purchases, 0);
+    const avgRoas = DATA.eco.reduce((s,d) => s+d.roas, 0) / DATA.eco.length;
+    document.getElementById('lg-spend').textContent = fmt(totalLgSpend) + ' €';
+    document.getElementById('lg-conv').textContent = fmt(totalLgConv);
+    document.getElementById('lg-cpl').textContent = fmtEur(totalLgSpend/totalLgConv);
+    document.getElementById('ec-spend').textContent = fmt(totalEcSpend) + ' €';
+    document.getElementById('ec-purchases').textContent = fmt(totalEcPurchases);
+    document.getElementById('ec-cpa').textContent = fmtEur(totalEcSpend/totalEcPurchases);
+    document.getElementById('ec-roas').textContent = avgRoas.toFixed(2) + '×';
+    renderAll();
+    document.getElementById('loading').classList.add('done');
+  }, 900);
+}
+
+// ── CSV Export ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  const rows = [['Compte','Type','Depense','KPI1','KPI2']];
+  DATA.lead.forEach(d => rows.push([d.name,'Lead Gen',d.spend,d.conv,(d.spend/d.conv).toFixed(2)+' CPL']));
+  DATA.eco.forEach(d => rows.push([d.name,'Ecommerce',d.spend,d.purchases,d.roas+'x ROAS']));
+  const csv = rows.map(r => r.join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = 'google-ads-dashboard.csv';
+  a.click();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  renderAll();
+  setTimeout(() => document.getElementById('loading').classList.add('done'), 600);
+});
+</script>
+</body>
+</html>
